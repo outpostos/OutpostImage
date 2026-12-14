@@ -166,12 +166,19 @@ GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 \
 | 步骤 | 操作 | 验收标准 |
 |------|------|----------|
 | 6.1 | Docker Image 构建 | GitHub Actions `Release` workflow 自动构建并推送到 `ghcr.io` |
-| 6.2 | 确认 GHCR 镜像可**匿名**拉取 | 使用空 Docker 配置拉取最新 tag 成功（见下） |
-| 6.3 | 创建 GitHub Release（可选） | Tag 版本号，附 changelog |
-| 6.4 | 更新 README 安装信息 | Quick Start 中的镜像 tag 与 release 一致 |
+| 6.2 | 确认 GHCR 镜像可**匿名**拉取 | **仅当公开宣传预构建镜像时执行**；源码分发（默认，镜像保持 private）时跳过，见下 |
+| 6.3 | 创建 GitHub Release（可选） | Tag 版本号，附 changelog；body 不含私有镜像的 pull/run 命令 |
+| 6.4 | 更新 README 安装信息 | 安装指引与镜像可见性一致：private 时给本地构建命令，public 时给镜像 tag |
 | 6.5 | 通知相关方 | 在 Paperclip 关闭发布 issue，评论发布结果 |
 
-**匿名镜像拉取**（Phase 6.2，必须在 6.1 推送完成之后执行）:
+**镜像分发策略**（决定是否执行 6.2）:
+
+沿用第 5 阶段同一原则——**私有本身不是失败，公开宣传私有产物才是**。二选一，且所有公开面必须与所选策略一致：
+
+- **源码分发（默认，当前策略）**：GHCR 包保持 private，README / release notes / Landing Page **只给本地构建指引**（`docker build -t outpostimage:latest .`），不含 `docker pull` / `docker run ghcr.io/...`。此时**跳过 6.2**——私有镜像本就没有「可匿名拉取」的要求。
+- **公开镜像分发**：若决定对外提供预构建镜像，必须先到 Package settings 把 GHCR 包设为 public，再执行下面的 6.2 匿名拉取验证。
+
+**匿名镜像拉取**（仅公开镜像分发时执行，必须在 6.1 推送完成之后）:
 
 5.6 只验证仓库可达；镜像在 6.1 才构建推送，因此镜像可达性必须在此处验证。`docker logout` 在不同 credential store 下未必彻底，使用一个空的 `DOCKER_CONFIG` 目录确保不带任何本机凭证：
 
@@ -187,7 +194,7 @@ DOCKER_CONFIG=$(mktemp -d) docker pull ghcr.io/outpostos/outpostimage:latest
 
 > **GHCR 包可见性不会随仓库自动变化。** 由 private 仓库推送的镜像包默认是 private；即使仓库改为 public，也必须在 Package settings → Change visibility 手动把包设为 public。否则外部用户执行 Quick Start 会得到 `unauthorized`。
 
-**准出条件**: Docker image 可**匿名**拉取，Landing page 在线，release issue 关闭
+**准出条件**: 公开面（release notes / README / Landing Page）与镜像可见性一致——镜像 public 时匿名可拉，镜像 private 时公开面只给源码构建指引、不含镜像拉取命令；Landing page 在线，release issue 关闭
 
 ---
 
@@ -214,9 +221,9 @@ Deployment:
 [ ] 仓库可匿名读取（curl 200 / `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 git -C "$(mktemp -d)" ls-remote` 成功）
 
 Release:
-[ ] Docker image 已推送到 GHCR
-[ ] GHCR 包可见性为 public（空 `DOCKER_CONFIG` 下仍可 pull）
-[ ] GitHub Release 已创建（如需要）
+[ ] Docker image 已推送到 GHCR（构建产物，默认保持 private）
+[ ] 镜像可见性与公开面一致：public → 空 `DOCKER_CONFIG` 下仍可 pull；private → README / release notes / Landing Page 不含镜像拉取命令，只给本地构建指引
+[ ] GitHub Release 已创建（如需要，body 不含私有镜像的 pull/run 命令）
 [ ] 发布 issue 已关闭
 ```
 

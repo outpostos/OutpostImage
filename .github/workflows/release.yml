@@ -75,26 +75,22 @@ jobs:
 
             P2P OCI image distribution proxy for edge computing.
 
-            ### Docker Pull
+            ### Build Locally
+
+            The container image is built locally (the GHCR package is not
+            published for anonymous pulls):
 
             ```bash
-            docker pull ghcr.io/outpostos/outpostimage:${{ github.ref_name }}
-            ```
+            git clone https://github.com/outpostos/outpostimage
+            cd outpostimage
+            docker build -t outpostimage:latest .
 
-            Or always get the latest:
-
-            ```bash
-            docker pull ghcr.io/outpostos/outpostimage:latest
-            ```
-
-            ### Quick Start
-
-            ```bash
             docker run -d \
               --name outpostimage \
               --network host \
               -v /var/lib/docker:/var/lib/docker:ro \
-              ghcr.io/outpostos/outpostimage:${{ github.ref_name }} registry
+              -v /var/run/docker.sock:/var/run/docker.sock:ro \
+              outpostimage:latest registry
             ```
 
             See the [README](https://github.com/outpostos/outpostimage#readme) for full deployment instructions.
